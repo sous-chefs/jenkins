@@ -44,10 +44,10 @@ describe Jenkins::Helper do
     helper = harness.new(node)
     allow(helper).to receive(:update_center_json).and_return('/tmp/update-center.json')
     allow(IO).to receive(:readlines).with('/tmp/update-center.json').and_return([
-      "updateCenter.post(\n",
-      "{\"excerpt\":\"text); more text\"}\n",
-      ');',
-    ])
+                                                                                  "updateCenter.post(\n",
+                                                                                  "{\"excerpt\":\"text); more text\"}\n",
+                                                                                  ');',
+                                                                                ])
 
     expect(helper.send(:extract_update_center_json)).to eq("{\"excerpt\":\"text); more text\"}\n")
   end
