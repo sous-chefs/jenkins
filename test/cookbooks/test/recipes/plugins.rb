@@ -13,7 +13,7 @@ include_recipe 'test::default'
 end
 
 # Restart Jenkins once after all plugins are installed
-execute 'restart jenkins after plugin installation' do
-  command 'systemctl restart jenkins'
-  action :run
+service 'restart jenkins after plugin installation' do
+  service_name 'jenkins'
+  action :restart
 end

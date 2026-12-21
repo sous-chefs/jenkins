@@ -303,8 +303,8 @@ action_class do
     end
 
     directory new_resource.log_directory do
-      owner     new_resource.user
-      group     new_resource.group
+      owner new_resource.user
+      group new_resource.group
       mode      '0755'
       recursive true
     end
