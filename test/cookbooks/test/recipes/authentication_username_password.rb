@@ -54,9 +54,9 @@ end
 
 jenkins_plugin 'greenballs'
 
-execute 'restart jenkins after username password plugin install' do
-  command 'systemctl restart jenkins'
-  action :run
+service 'restart jenkins after username password plugin install' do
+  service_name 'jenkins'
+  action :restart
 end
 
 ruby_block 'wait for jenkins after username password plugin install' do

@@ -67,9 +67,9 @@ execute 'reset systemd rate limit for secure controller' do
   action :run
 end
 
-execute 'restart jenkins with security enabled' do
-  command 'systemctl restart jenkins'
-  action :run
+service 'restart jenkins with security enabled' do
+  service_name 'jenkins'
+  action :restart
 end
 
 ruby_block 'wait for secured jenkins controller' do
