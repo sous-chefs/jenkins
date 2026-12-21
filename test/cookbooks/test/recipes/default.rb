@@ -26,6 +26,8 @@ corretto_install '21' do
 end
 
 jenkins_install 'default' do
+  # Avoid regional WAR mirrors with incomplete TLS chains.
+  mirror 'https://archives.jenkins.io'
   java '/usr/bin/java'
   endpoint 'http://localhost:8080'
   update_center_sleep 10
