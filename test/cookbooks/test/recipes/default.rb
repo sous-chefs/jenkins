@@ -26,8 +26,10 @@ corretto_install '21' do
 end
 
 jenkins_install 'default' do
-  # Avoid regional WAR mirrors with incomplete TLS chains.
-  mirror 'https://archives.jenkins.io'
+  # Use a reproducible WAR on Fedora without relying on regional mirrors.
+  # SHA-256 from https://updates.jenkins.io/stable/update-center.actual.json
+  source 'https://repo.jenkins-ci.org/releases/org/jenkins-ci/main/jenkins-war/2.580.3/jenkins-war-2.580.3.war'
+  checksum '39f69dbd41d78b050183684f81e2eb581bf032ed1c529e5d8fa8884b5fd062e2'
   java '/usr/bin/java'
   endpoint 'http://localhost:8080'
   update_center_sleep 10
