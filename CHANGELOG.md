@@ -5,6 +5,13 @@ This file is used to list changes made in each version of the jenkins cookbook.
 Standardise files with files in sous-chefs/repo-management
 Standardise files with files in sous-chefs/repo-management
 
+## [11.0.2](https://github.com/sous-chefs/jenkins/compare/v11.0.1...v11.0.2) (2026-12-22)
+
+
+### Bug Fixes
+
+* preserve update centre metadata containing a wrapper terminator ([#868](https://github.com/sous-chefs/jenkins/issues/868)) ([b45c9d5](https://github.com/sous-chefs/jenkins/commit/b45c9d5d639ef1517a2703211b867c18741802f0))
+
 ## [11.0.1](https://github.com/sous-chefs/jenkins/compare/v11.0.0...v11.0.1) (2026-04-28)
 
 
