@@ -138,6 +138,15 @@ property :update_center_sleep, Integer,
   default: 5,
   description: 'Seconds to wait after posting update center metadata to Jenkins'
 
+property :package_options, [Array, String]
+property :manage_accounts, [true, false], default: true
+property :log_mode, String, regex: /\A0[0-7]{3}\z/, default: '0755'
+property :war_mode, String, regex: /\A0[0-7]{3}\z/
+property :restart_policy, String, equal_to: %w(no always on-failure on-success on-abnormal on-abort on-watchdog)
+%i(restart_delay start_timeout stop_timeout download_retries download_retry_delay).each do |key|
+  property key, Integer, callbacks: { 'must be nonnegative' => proc { |v| v >= 0 } }
+end
+
 action :install do
   persist_runtime_configuration
 
@@ -179,6 +188,7 @@ action_class do
 
     package 'jenkins' do
       version new_resource.version
+      options new_resource.package_options if new_resource.package_options
     end
 
     create_directories
@@ -200,6 +210,8 @@ action_class do
       group    'root'
       mode     '0644'
       variables(
+        service_options: service_options,
+        java: new_resource.java,
         user: new_resource.user,
         group: new_resource.group,
         home: new_resource.home,
@@ -230,12 +242,14 @@ action_class do
     user new_resource.user do
       home new_resource.home
       system new_resource.use_system_accounts
+      only_if { new_resource.manage_accounts }
     end
 
     # Create the Jenkins group
     group new_resource.group do
       members new_resource.user
       system new_resource.use_system_accounts
+      only_if { new_resource.manage_accounts }
     end
 
     create_directories
@@ -244,7 +258,10 @@ action_class do
 
     # Download the remote WAR file
     remote_file ::File.join(new_resource.home, 'jenkins.war') do
-      source   computed_source
+      source computed_source
+      mode new_resource.war_mode if new_resource.war_mode
+      retries new_resource.download_retries if new_resource.download_retries
+      retry_delay new_resource.download_retry_delay if new_resource.download_retry_delay
       checksum new_resource.checksum if new_resource.checksum
       owner    new_resource.user
       group    new_resource.group
@@ -280,13 +297,15 @@ action_class do
         Environment="HOME=#{new_resource.home}"
         Environment="JENKINS_HOME=#{new_resource.home}"
         WorkingDirectory=#{new_resource.home}
-        #{ulimits_to_systemd(new_resource.ulimits)}
+        #{war_environment}
+        #{service_options}
         ExecStart=/bin/sh -c 'exec #{"#{new_resource.java} #{new_resource.jvm_options} -jar jenkins.war --httpPort=#{new_resource.port} --httpListenAddress=#{new_resource.listen_address} #{new_resource.jenkins_args}".gsub("'", "\\\\'")}'
 
         [Install]
         WantedBy=multi-user.target
       EOU
       action :create
+      notifies :restart, 'service[jenkins]'
     end
 
     service 'jenkins' do
@@ -305,7 +324,7 @@ action_class do
     directory new_resource.log_directory do
       owner new_resource.user
       group new_resource.group
-      mode      '0755'
+      mode      new_resource.log_mode
       recursive true
     end
 
@@ -355,13 +374,17 @@ action_class do
                    when 'current', 'latest'
                      'war'
                    end
-    "#{new_resource.mirror}/#{channel_path}/#{new_resource.version || 'latest'}/jenkins.war"
+    "#{new_resource.mirror.chomp('/')}/#{channel_path}/#{new_resource.version || 'latest'}/jenkins.war"
+  end
+
+  def package_channel
+    new_resource.channel == 'latest' ? 'current' : new_resource.channel
   end
 
   def computed_repository_name
     return new_resource.repository_name if new_resource.repository_name
 
-    case [node['platform_family'], new_resource.channel]
+    case [node['platform_family'], package_channel]
     when %w(debian stable), %w(rhel stable), %w(amazon stable)
       'jenkins-ci-stable'
     when %w(debian current), %w(rhel current), %w(amazon current)
@@ -372,7 +395,7 @@ action_class do
   def computed_repository
     return new_resource.repository if new_resource.repository
 
-    case [node['platform_family'], new_resource.channel]
+    case [node['platform_family'], package_channel]
     when %w(debian stable)
       'https://pkg.jenkins.io/debian-stable'
     when %w(rhel stable), %w(amazon stable)
@@ -387,7 +410,7 @@ action_class do
   def computed_repository_key
     return new_resource.repository_key if new_resource.repository_key
 
-    case [node['platform_family'], new_resource.channel]
+    case [node['platform_family'], package_channel]
     when %w(debian stable)
       'https://pkg.jenkins.io/debian-stable/jenkins.io-2026.key'
     when %w(rhel stable), %w(amazon stable)
@@ -410,6 +433,26 @@ action_class do
     else
       []
     end
+  end
+
+  def service_options
+    limits = (new_resource.ulimits || {}).transform_keys(&:to_s)
+    limits['n'] ||= new_resource.maxopenfiles if new_resource.property_is_set?(:maxopenfiles)
+    settings = {
+      Restart: new_resource.restart_policy,
+      RestartSec: new_resource.restart_delay,
+      TimeoutStartSec: new_resource.start_timeout,
+      TimeoutStopSec: new_resource.stop_timeout,
+    }.compact
+    [ulimits_to_systemd(limits), *settings.map { |key, value| "#{key}=#{value}" }].reject(&:empty?).join("\n")
+  end
+
+  def war_environment
+    new_resource.extra_variables.map do |key, value|
+      raise ArgumentError, 'Invalid environment key' unless key.to_s.match?(/\A[A-Za-z_][A-Za-z0-9_]*\z/)
+      raise ArgumentError, 'Environment values must be single-line' if value.to_s.match?(/[\r\n]/)
+      "Environment=#{"#{key}=#{value}".gsub('%', '%%').dump}"
+    end.join("\n")
   end
 
   def ulimits_to_systemd(ulimits)

@@ -7,6 +7,10 @@
 #
 
 [Service]
+<%= @service_options %>
+<% if @java.start_with?('/') -%>
+Environment="JENKINS_JAVA_CMD=<%= @java %>"
+<% end -%>
 User=<%= @user %>
 Group=<%= @group %>
 WorkingDirectory=<%= @home %>
