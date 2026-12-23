@@ -5,6 +5,13 @@ This file is used to list changes made in each version of the jenkins cookbook.
 Standardise files with files in sous-chefs/repo-management
 Standardise files with files in sous-chefs/repo-management
 
+## [11.1.0](https://github.com/sous-chefs/jenkins/compare/v11.0.2...v11.1.0) (2026-12-23)
+
+
+### Features
+
+* configure Jenkins installation and controller services ([#874](https://github.com/sous-chefs/jenkins/issues/874)) ([4d83829](https://github.com/sous-chefs/jenkins/commit/4d83829e6d903fd0d83322beed410687963854a1))
+
 ## [11.0.2](https://github.com/sous-chefs/jenkins/compare/v11.0.1...v11.0.2) (2026-12-22)
 
 
