@@ -33,6 +33,8 @@ jenkins_install 'default' do
   java '/usr/bin/java'
   endpoint 'http://localhost:8080'
   update_center_sleep 10
+  maxopenfiles 16384
+  start_timeout 300
 end
 
 directory '/var/lib/jenkins/init.groovy.d' do
@@ -40,6 +42,42 @@ directory '/var/lib/jenkins/init.groovy.d' do
   group 'jenkins'
   mode '0755'
   recursive true
+end
+
+execute 'reset systemd rate limit for secure controller' do
+  command 'systemctl reset-failed jenkins'
+  action :nothing
+end
+
+service 'restart jenkins with security enabled' do
+  service_name 'jenkins'
+  action :nothing
+end
+
+ruby_block 'wait for secured jenkins controller' do
+  action :nothing
+  block do
+    require 'net/http'
+    require 'uri'
+
+    ready = false
+
+    120.times do
+      begin
+        response = Net::HTTP.get_response(URI.parse('http://127.0.0.1:8080/login'))
+        if %w(200 403).include?(response.code)
+          ready = true
+          break
+        end
+      rescue StandardError => e
+        Chef::Log.debug("Waiting for Jenkins security bootstrap: #{e.message}")
+      end
+
+      sleep 2
+    end
+
+    raise 'Jenkins did not become reachable after security bootstrap' unless ready
+  end
 end
 
 file '/var/lib/jenkins/init.groovy.d/setup-security.groovy' do
@@ -64,39 +102,7 @@ file '/var/lib/jenkins/init.groovy.d/setup-security.groovy' do
   owner 'jenkins'
   group 'jenkins'
   mode '0644'
-end
-
-execute 'reset systemd rate limit for secure controller' do
-  command 'systemctl reset-failed jenkins'
-  action :run
-end
-
-service 'restart jenkins with security enabled' do
-  service_name 'jenkins'
-  action :restart
-end
-
-ruby_block 'wait for secured jenkins controller' do
-  block do
-    require 'net/http'
-    require 'uri'
-
-    ready = false
-
-    120.times do
-      begin
-        response = Net::HTTP.get_response(URI.parse('http://127.0.0.1:8080/login'))
-        if %w(200 403).include?(response.code)
-          ready = true
-          break
-        end
-      rescue StandardError => e
-        Chef::Log.debug("Waiting for Jenkins security bootstrap: #{e.message}")
-      end
-
-      sleep 2
-    end
-
-    raise 'Jenkins did not become reachable after security bootstrap' unless ready
-  end
+  notifies :run, 'execute[reset systemd rate limit for secure controller]', :immediately
+  notifies :restart, 'service[restart jenkins with security enabled]', :immediately
+  notifies :run, 'ruby_block[wait for secured jenkins controller]', :immediately
 end

@@ -11,6 +11,11 @@ control 'jenkins_authentication-1.0' do
     it { should be_running }
   end
 
+  describe command('systemctl show jenkins -p LimitNOFILE -p TimeoutStartUSec') do
+    its('stdout') { should include 'LimitNOFILE=16384' }
+    its('stdout') { should include 'TimeoutStartUSec=5min' }
+  end
+
   describe port(8080) do
     it { should be_listening }
   end
