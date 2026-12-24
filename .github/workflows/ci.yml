@@ -23,6 +23,8 @@ jobs:
 
   integration:
     needs: lint-unit
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -55,13 +57,27 @@ jobs:
       - name: Install Cinc Workstation
         uses: sous-chefs/.github/.github/actions/install-workstation@v9.0.4
       - name: Dokken
-        uses: actionshub/test-kitchen@3.0.0
+        shell: bash
         env:
           CHEF_LICENSE: accept-no-persist
           KITCHEN_LOCAL_YAML: kitchen.dokken.yml
-        with:
-          suite: ${{ matrix.suite }}
-          os: ${{ matrix.os }}
+          INSTANCE: ${{ matrix.suite }}-${{ matrix.os }}
+        run: |
+          set -eo pipefail
+          log="$RUNNER_TEMP/kitchen-test.log"
+          if kitchen test "$INSTANCE" 2>&1 | tee "$log"; then
+            exit 0
+          fi
+          # Rebuild the guest once on recognised upstream failures. Keep verification failures red.
+          grep -Fq 'Converge failed on instance' "$log"
+
+          if grep -Eq 'dnf_package\[package-cache-reload-epel\].*had an error: Timeout::Error: execution expired' "$log"; then
+            echo '::warning::EPEL metadata refresh timed out. Retrying once.'
+          else
+            grep -Fq 'No update center data is retrieved yet from: https://updates.jenkins.io/' "$log"
+            echo '::warning::Jenkins update center data was unavailable. Retrying once.'
+          fi
+          kitchen test "$INSTANCE"
       - name: Print debug output on failure
         if: failure()
         run: |
