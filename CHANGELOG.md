@@ -5,6 +5,16 @@ This file is used to list changes made in each version of the jenkins cookbook.
 Standardise files with files in sous-chefs/repo-management
 Standardise files with files in sous-chefs/repo-management
 
+## [11.2.0](https://github.com/sous-chefs/jenkins/compare/v11.1.0...v11.2.0) (2026-12-24)
+
+
+### Features
+
+* manage controller readiness, safe restarts, quiet mode, JCasC and configuration recovery ([#879](https://github.com/sous-chefs/jenkins/issues/879)) ([cc2939c](https://github.com/sous-chefs/jenkins/commit/cc2939c7c2de5a3f7cd8c36aaf96fa9883d5568e))
+* manage inbound Remoting services, WebSocket transport and node settings ([#876](https://github.com/sous-chefs/jenkins/issues/876)) ([a5758fa](https://github.com/sous-chefs/jenkins/commit/a5758fae8b9d3c7087a9f17cb82a10951376298e))
+* manage Jenkins folders and Git-backed pipeline projects ([#878](https://github.com/sous-chefs/jenkins/issues/878)) ([e48f416](https://github.com/sous-chefs/jenkins/commit/e48f41677e230d8df275fd4460aed6424fcf9df4))
+* manage plugin sets, validate dependencies and install locked archives offline ([#877](https://github.com/sous-chefs/jenkins/issues/877)) ([87a4fc8](https://github.com/sous-chefs/jenkins/commit/87a4fc8938b943507f81b4a3c3bf1711f2be71bc))
+
 ## [11.1.0](https://github.com/sous-chefs/jenkins/compare/v11.0.2...v11.1.0) (2026-12-23)
 
 
