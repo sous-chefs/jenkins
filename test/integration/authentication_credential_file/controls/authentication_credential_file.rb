@@ -29,3 +29,23 @@ control 'jenkins_authentication_credential_file-1.0' do
     its('content') { should eq 'credential-file' }
   end
 end
+
+control 'jenkins-plugin-lock' do
+  impact 0.7
+  title 'The plugin lock records the exact archive installed by the authenticated CLI'
+
+  describe json('/var/lib/jenkins/plugins.lock.json') do
+    its(%w(greenballs version)) { should_not be_empty }
+    its(%w(greenballs sha256)) { should match(/\A[0-9a-f]{64}\z/) }
+  end
+end
+
+control 'jenkins-offline-plugin' do
+  title 'Offline installation copies the locked archive into an empty home'
+  lock = json('/var/lib/jenkins/plugins.lock.json')
+  describe file('/var/lib/jenkins/offline/plugins/greenballs.jpi') do
+    its('sha256sum') { should eq lock['greenballs']['sha256'] }
+    its('owner') { should eq 'jenkins' }
+    its('group') { should eq 'jenkins' }
+  end
+end

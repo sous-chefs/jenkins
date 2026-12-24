@@ -59,7 +59,9 @@ jenkins_job 'secure-smoke' do
   config "#{Chef::Config[:file_cache_path]}/secure-smoke-job.xml"
 end
 
-jenkins_plugin 'greenballs'
+jenkins_plugin_set 'controller' do
+  plugins 'greenballs' => :latest
+end
 
 service 'restart jenkins after credential file plugin install' do
   service_name 'jenkins'
@@ -89,4 +91,29 @@ ruby_block 'wait for jenkins after credential file plugin install' do
 
     raise 'Jenkins did not become reachable after credential-file plugin restart' unless ready
   end
+end
+
+jenkins_plugin_set 'record installed controller plugins' do
+  lockfile '/var/lib/jenkins/plugins.lock.json'
+  core_version '2.580.3'
+  action %i(lock validate)
+end
+
+directory '/var/lib/jenkins/offline' do
+  owner 'jenkins'
+  group 'jenkins'
+end
+
+jenkins_executor_config 'stage an offline controller' do
+  home '/var/lib/jenkins/offline'
+end
+
+jenkins_plugin_set 'install the locked archives without a controller' do
+  offline_dir '/var/lib/jenkins/plugins'
+  lockfile '/var/lib/jenkins/plugins.lock.json'
+  core_version '2.580.3'
+end
+
+jenkins_executor_config 'restore the active controller' do
+  home '/var/lib/jenkins'
 end
