@@ -82,6 +82,13 @@ If this problem persists, check your Jenkins log files.
       Jenkins::Executor.new(options)
     end
 
+    def authenticated_executor
+      user, secret = basic_auth_credentials
+      raise ArgumentError, 'Configure Jenkins CLI credentials before managing the controller' if user.to_s.empty? || secret.to_s.empty?
+
+      executor
+    end
+
     #
     # {URI.join} is a fucking nightmare. It rarely works. Using +File.join+ is
     # cool for URLs, until someone is running on Windows and their URLs use the
