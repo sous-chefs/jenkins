@@ -61,6 +61,15 @@ suites:
     run_list: *default_run_list
     verifier: *secure_controller_verifier
 
+  - name: managed-jobs
+    provisioner:
+      named_run_list: managed_jobs
+    run_list:
+      - test::managed_jobs
+    verifier:
+      inspec_tests:
+        - path: test/integration/managed_jobs
+
   - name: authentication_credential_file
     provisioner:
       named_run_list: authentication_credential_file
