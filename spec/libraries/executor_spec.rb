@@ -19,7 +19,14 @@ describe Jenkins::Executor do
     let(:shellout) { double(run_command: nil, error!: nil, stdout: '') }
     before { allow(Mixlib::ShellOut).to receive(:new).and_return(shellout) }
     before do
+      allow(File).to receive(:file?).and_call_original
       allow(File).to receive(:file?).with('/etc/cli_cred_file').and_return(true)
+    end
+
+    it 'does not reissue a command after EOF when there was no key to remove' do
+      allow(shellout).to receive_messages(exitstatus: 255, stderr: 'java.io.EOFException')
+      expect(shellout).to receive(:error!).once.and_raise(Mixlib::ShellOut::ShellCommandFailed)
+      expect { subject.execute!('safe-restart') }.to raise_error(Mixlib::ShellOut::ShellCommandFailed)
     end
 
     # it 'wraps the java and jar paths in quotes' do

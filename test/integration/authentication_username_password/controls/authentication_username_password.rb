@@ -23,4 +23,16 @@ control 'jenkins_authentication_username_password-1.0' do
     it { should exist }
     its('content') { should eq 'username-password' }
   end
+
+  describe file('/var/lib/jenkins/jenkins.yaml') do
+    its('owner') { should eq 'jenkins' }
+    its('mode') { should cmp '0600' }
+    its('content') { should include 'systemMessage: Managed by Chef' }
+  end
+
+  describe file('/root/jenkins-snapshot.xml') do
+    its('owner') { should eq 'root' }
+    its('mode') { should cmp '0600' }
+    its('size') { should be > 0 }
+  end
 end
