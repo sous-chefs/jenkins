@@ -1,0 +1,5 @@
+name: agent-settings
+title: Jenkins inbound agent settings
+maintainer: Sous Chefs
+license: Apache-2.0
+version: 0.1.0

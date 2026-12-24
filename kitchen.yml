@@ -72,3 +72,9 @@ suites:
       named_run_list: authentication_username_password
     run_list: *auth_username_password_run_list
     verifier: *username_password_verifier
+
+  - name: agent-settings
+    provisioner:
+      named_run_list: agent_settings
+    run_list:
+      - test::agent_settings
